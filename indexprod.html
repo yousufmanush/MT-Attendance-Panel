@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CX Attendance Panel</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #87CEEB, #0d0d0d);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+    }
+
+    .login-container, .dashboard {
+      background: rgba(255, 255, 255, 0.08);
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.4);
+      width: 380px;
+      text-align: center;
+      backdrop-filter: blur(6px);
+      margin-top: 40px;
+    }
+
+    .logo {
+      width: 120px;
+      margin: 0 auto 15px;
+      display: block;
+      filter: drop-shadow(0 0 6px rgba(0,0,0,0.5));
+    }
+
+    input, button, textarea {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 6px;
+      border: none;
+    }
+
+    input, textarea {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+    }
+
+    textarea::placeholder {
+      color: #ccc;
+      font-style: italic;
+    }
+
+    button {
+      background-color: #ffca28;
+      color: #000;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      background-color: #ffc107;
+      transform: scale(1.05);
+    }
+
+    .dashboard {
+      width: 90%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 25px;
+    }
+
+    .left-panel, .right-panel {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.05);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .switch-section {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .switch-section button {
+      width: 100px;
+      padding: 12px;
+      border-radius: 10px;
+      background-color: #ffb74d;
+      color: #000;
+      font-weight: bold;
+    }
+
+    .timestamp {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #e0e0e0;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .pda-box {
+      text-align: left;
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .pda-box h3 {
+      margin-bottom: 8px;
+      color: #ffeb3b;
+      font-size: 16px;
+    }
+
+    .pda-box label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .pda-box input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: #ffca28;
+      cursor: pointer;
+    }
+
+    #submitBtn {
+      width: 100%;
+      margin-top: 15px;
+      background-color: #00e5ff;
+      color: #000;
+      font-weight: bold;
+    }
+
+    #submitBtn:hover {
+      background-color: #18ffff;
+    }
+
+    @media (max-width: 800px) {
+      .dashboard {
+        flex-direction: column;
+        width: 95%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login -->
+  <div class="login-container" id="loginContainer">
+    <img src="Manush.Tech.png" alt="Manush Tech Logo" class="logo" />
+    <h2>CX Attendance Panel</h2>
+    <input type="email" id="email" placeholder="Email" />
+    <input type="password" id="password" placeholder="Password" />
+    <button id="loginBtn">Login</button>
+    <p id="msg" style="color: #ff8a65; margin-top:10px;"></p>
+  </div>
+
+  <script>
+    // Google Sheets API Web App URL
+    const scriptURL = "https://script.google.com/macros/s/AKfycbxu_mqamzNrTCkOHRK0z6fHe06ptatfVBTjqkDmXPzt8khz6yJ_-KxFgI5nHh8OqsGNlA/exec"; // Your Script URL
+
+     // Function to check the user's IP
+    async function checkIP() {
+      const response = await fetch('https://api.ipify.org?format=json');
+      const data = await response.json();
+      const userIP = data.ip;
+
+      if (userIP !== '103.178.66.39') {
+        document.body.innerHTML = '<h2 style="color:red; text-align:center; margin-top:50px;">Access Denied: Invalid IP Address</h2>';
+      } else {
+        document.getElementById('loginContainer').style.display = 'block'; // Show login container if IP matches
+      }
+    }
+
+    checkIP(); // Call the IP check function
+
+    const allowedEmails = [
+      'yousuf@manush.tech',
+      'nahid@manush.tech',
+      'raka@manush.tech',
+      'abdullah@manush.tech',
+      'jakeya@manush.tech',
+      'rodoshee@manush.tech'
+    ];
+    const correctPassword = '1234';
+
+    // Auto login if saved
+    const savedEmail = localStorage.getItem('loggedInUser');
+    if (savedEmail && allowedEmails.includes(savedEmail)) {
+      loadDashboard(savedEmail);
+    }
+
+    // Login handler
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const loginBtn = document.getElementById('loginBtn');
+    const msg = document.getElementById('msg');
+
+    document.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        loginBtn.click();
+      }
+    });
+
+    loginBtn.addEventListener('click', () => {
+      const email = emailInput.value.trim().toLowerCase();
+      const password = passwordInput.value.trim();
+
+      if (!allowedEmails.includes(email)) {
+        msg.textContent = 'Invalid email.';
+        return;
+      }
+
+      if (password !== correctPassword) {
+        msg.textContent = 'Invalid password.';
+        return;
+      }
+
+      localStorage.setItem('loggedInUser', email);
+      loadDashboard(email);
+    });
+
+    function loadDashboard(email) {
+      document.body.innerHTML = `
+        <div class="dashboard">
+          <div class="left-panel">
+            <div class="header">
+              <h2>🔥 Welcome, <span style="color:#ffeb3b;">${email.split('@')[0]}</span></h2>
+              <button id="signOutBtn" style="padding:6px 14px; font-size:13px;">Sign Out</button>
+            </div>
+            <hr style="border:none; border-top:1px solid rgba(255,255,255,0.2);" />
+            <div class="switch-section">
+              <div>
+                <button id="inBtn">IN</button>
+                <div class="timestamp" id="inTime">—</div>
+              </div>
+              <div>
+                <button id="outBtn">OUT</button>
+                <div class="timestamp" id="outTime">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="right-panel">
+            <div class="pda-box">
+              <h3>📞 In‑Hand Support PDA:</h3>
+              <label><input type="checkbox" value="Dhaka"> Dhaka</label>
+              <label><input type="checkbox" value="Sylhet"> Sylhet</label>
+              <label><input type="checkbox" value="Rajshahi"> Rajshahi</label>
+              <label><input type="checkbox" value="Chittagong"> Chittagong</label>
+              <label><input type="checkbox" value="Barishal"> Barishal</label>
+              <label><input type="checkbox" value="Khulna"> Khulna</label>
+            </div>
+
+            <div class="pda-box">
+              <h3>⏰ PDA Handover Hour/Min:</h3>
+              <input type="time" id="handoverTime" />
+            </div>
+
+            <textarea id="remark" rows="3" placeholder="📝 Write remark before handover pda..."></textarea>
+            <button id="submitBtn">Submit</button>
+            <p id="submitMsg" style="margin-top:10px; color:#ffeb3b;"></p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('signOutBtn').addEventListener('click', () => {
+        localStorage.removeItem('loggedInUser');
+        location.reload();
+      });
+
+      const todayKey = new Date().toISOString().split('T')[0];
+      const inKey = `${email}-in-${todayKey}`;
+      const outKey = `${email}-out-${todayKey}`;
+      const submitCountKey = `${email}-submitCount-${todayKey}`;
+      const inBtn = document.getElementById('inBtn');
+      const outBtn = document.getElementById('outBtn');
+      const inTimeEl = document.getElementById('inTime');
+      const outTimeEl = document.getElementById('outTime');
+      const submitBtn = document.getElementById('submitBtn');
+      const remarkEl = document.getElementById('remark');
+      const pdaCheckboxes = document.querySelectorAll('.pda-box input[type="checkbox"]');
+      const handoverEl = document.getElementById('handoverTime');
+      const msgEl = document.getElementById('submitMsg');
+
+      let timeInISO = localStorage.getItem(inKey) || '';
+      let timeOutISO = localStorage.getItem(outKey) || '';
+      let submitCount = parseInt(localStorage.getItem(submitCountKey) || "0");
+
+      if (timeInISO) {
+        inTimeEl.textContent = `🕒 Time In: ${formatDisplay(new Date(timeInISO))}`;
+        inBtn.disabled = true;
+      }
+
+      if (timeOutISO) {
+        outTimeEl.textContent = `🕔 Time Out: ${formatDisplay(new Date(timeOutISO))}`;
+        outBtn.disabled = true;
+      }
+
+      inBtn.addEventListener('click', () => {
+        if (timeInISO) return;
+        const now = new Date();
+        timeInISO = now.toISOString();
+        localStorage.setItem(inKey, timeInISO);
+        inTimeEl.textContent = `🕒 Time In: ${formatDisplay(now)}`;
+        inBtn.disabled = true;
+      });
+
+      outBtn.addEventListener('click', () => {
+        if (timeOutISO) return;
+        const now = new Date();
+        timeOutISO = now.toISOString();
+        localStorage.setItem(outKey, timeOutISO);
+        outTimeEl.textContent = `🕔 Time Out: ${formatDisplay(now)}`;
+        outBtn.disabled = true;
+      });
+
+      submitBtn.addEventListener('click', async () => {
+        const regions = Array.from(pdaCheckboxes).filter(cb => cb.checked).map(cb => cb.value);
+        const remark = remarkEl.value.trim();
+        const handover = handoverEl.value.trim();
+
+        if (!timeInISO) return alert("⚠️ Please click IN first.");
+        if (regions.length === 0) return alert("⚠️ Please select at least one PDA region.");
+
+        if (submitCount >= 1 && remark === "") {
+          return alert("⚠️ Remark is mandatory from 2nd submission onward.");
+        }
+
+        const duration = (timeInISO && timeOutISO) ? calcDuration(timeInISO, timeOutISO) : "—";
+
+        const data = {
+          email,
+          timeIn: timeInISO ? formatDisplay(new Date(timeInISO)) : "—",
+          timeOut: timeOutISO ? formatDisplay(new Date(timeOutISO)) : "—",
+          duration,
+          pda: regions.join(", "),
+          remark,
+          handoverTime: handover || "—",
+          submittedAt: formatDisplay(new Date())
+        };
+
+        msgEl.textContent = "⏳ Submitting...";
+
+        try {
+          await fetch(scriptURL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+          });
+          msgEl.textContent = "✅ Submitted successfully!";
+          submitCount++;
+          localStorage.setItem(submitCountKey, submitCount);
+        } catch {
+          msgEl.textContent = "❌ Failed to submit. Try again.";
+        }
+      });
+
+      function formatDisplay(date) {
+        return date.toLocaleString('en-GB', {
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
+          hour12: true
+        });
+      }
+
+      function calcDuration(inISO, outISO) {
+        const diff = new Date(outISO) - new Date(inISO);
+        if (diff < 0) return "—";
+        let s = Math.floor(diff / 1000);
+        const h = Math.floor(s / 3600);
+        s -= h * 3600;
+        const m = Math.floor(s / 60);
+        s -= m * 60;
+        return `${h}h ${m}m ${s}s`;
+      }
+    }
+  </script>
+
+</body>
+</html>
