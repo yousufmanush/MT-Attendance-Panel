@@ -10,11 +10,12 @@
       background: linear-gradient(135deg, #87CEEB, #0d0d0d);
       color: white;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
+      justify-content: flex-start;
       height: 100vh;
       margin: 0;
-      padding: 10px;
+      padding: 0;
     }
 
     .login-container, .dashboard {
@@ -25,6 +26,7 @@
       width: 380px;
       text-align: center;
       backdrop-filter: blur(6px);
+      margin-top: 40px;
     }
 
     .logo {
@@ -32,10 +34,6 @@
       margin: 0 auto 15px;
       display: block;
       filter: drop-shadow(0 0 6px rgba(0,0,0,0.5));
-    }
-
-    h2 {
-      margin-bottom: 20px;
     }
 
     input, button, textarea {
@@ -94,11 +92,6 @@
       margin-bottom: 15px;
     }
 
-    .header h2 {
-      margin: 0;
-      font-size: 18px;
-    }
-
     .switch-section {
       display: flex;
       justify-content: center;
@@ -137,7 +130,6 @@
       font-size: 16px;
     }
 
-    /* Checkbox alignment fix */
     .pda-box label {
       display: flex;
       align-items: center;
@@ -175,10 +167,10 @@
   </style>
 </head>
 <body>
-  <div class="login-container" id="loginContainer">
-    <!-- ✅ Logo Section -->
-    <img src="Manush.Tech.png" alt="Manush Tech Logo" class="logo" />
 
+  <!-- Login -->
+  <div class="login-container" id="loginContainer">
+    <img src="Manush.Tech.png" alt="Manush Tech Logo" class="logo" />
     <h2>CX Attendance Panel</h2>
     <input type="email" id="email" placeholder="Email" />
     <input type="password" id="password" placeholder="Password" />
@@ -187,6 +179,24 @@
   </div>
 
   <script>
+    // Google Sheets API Web App URL
+    const scriptURL = "https://script.google.com/macros/s/AKfycbxu_mqamzNrTCkOHRK0z6fHe06ptatfVBTjqkDmXPzt8khz6yJ_-KxFgI5nHh8OqsGNlA/exec"; // Your Script URL
+
+     // Function to check the user's IP
+    async function checkIP() {
+      const response = await fetch('https://api.ipify.org?format=json');
+      const data = await response.json();
+      const userIP = data.ip;
+
+      if (userIP !== '103.178.66.39') {
+        document.body.innerHTML = '<h2 style="color:red; text-align:center; margin-top:50px;">Access Denied: Invalid IP Address</h2>';
+      } else {
+        document.getElementById('loginContainer').style.display = 'block'; // Show login container if IP matches
+      }
+    }
+
+    checkIP(); // Call the IP check function
+
     const allowedEmails = [
       'yousuf@manush.tech',
       'nahid@manush.tech',
@@ -197,10 +207,28 @@
     ];
     const correctPassword = '1234';
 
-    document.getElementById('loginBtn').addEventListener('click', () => {
-      const email = document.getElementById('email').value.trim().toLowerCase();
-      const password = document.getElementById('password').value.trim();
-      const msg = document.getElementById('msg');
+    // Auto login if saved
+    const savedEmail = localStorage.getItem('loggedInUser');
+    if (savedEmail && allowedEmails.includes(savedEmail)) {
+      loadDashboard(savedEmail);
+    }
+
+    // Login handler
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+    const loginBtn = document.getElementById('loginBtn');
+    const msg = document.getElementById('msg');
+
+    document.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        loginBtn.click();
+      }
+    });
+
+    loginBtn.addEventListener('click', () => {
+      const email = emailInput.value.trim().toLowerCase();
+      const password = passwordInput.value.trim();
 
       if (!allowedEmails.includes(email)) {
         msg.textContent = 'Invalid email.';
@@ -212,6 +240,7 @@
         return;
       }
 
+      localStorage.setItem('loggedInUser', email);
       loadDashboard(email);
     });
 
@@ -220,7 +249,7 @@
         <div class="dashboard">
           <div class="left-panel">
             <div class="header">
-              <h2>💪🏻 Welcome to Attendance Panel, <span style="color:#ffeb3b;">${email.split('@')[0]}</span></h2>
+              <h2>🔥 Welcome, <span style="color:#ffeb3b;">${email.split('@')[0]}</span></h2>
               <button id="signOutBtn" style="padding:6px 14px; font-size:13px;">Sign Out</button>
             </div>
             <hr style="border:none; border-top:1px solid rgba(255,255,255,0.2);" />
@@ -238,7 +267,7 @@
 
           <div class="right-panel">
             <div class="pda-box">
-              <h3>📞 In-Hand Support PDA:</h3>
+              <h3>📞 In‑Hand Support PDA:</h3>
               <label><input type="checkbox" value="Dhaka"> Dhaka</label>
               <label><input type="checkbox" value="Sylhet"> Sylhet</label>
               <label><input type="checkbox" value="Rajshahi"> Rajshahi</label>
@@ -247,100 +276,131 @@
               <label><input type="checkbox" value="Khulna"> Khulna</label>
             </div>
 
-            <textarea id="remark" rows="3" placeholder="📝 If any remarks regarding attendance or support PDA handover..."></textarea>
-            <button id="submitBtn">Submit Attendance</button>
+            <div class="pda-box">
+              <h3>⏰ PDA Handover Hour/Min:</h3>
+              <input type="time" id="handoverTime" />
+            </div>
+
+            <textarea id="remark" rows="3" placeholder="📝 Write remark before handover pda..."></textarea>
+            <button id="submitBtn">Submit</button>
             <p id="submitMsg" style="margin-top:10px; color:#ffeb3b;"></p>
           </div>
         </div>
       `;
 
-      let timeInISO = '';
-      let timeOutISO = '';
+      document.getElementById('signOutBtn').addEventListener('click', () => {
+        localStorage.removeItem('loggedInUser');
+        location.reload();
+      });
 
-      document.getElementById('signOutBtn').addEventListener('click', () => location.reload());
+      const todayKey = new Date().toISOString().split('T')[0];
+      const inKey = `${email}-in-${todayKey}`;
+      const outKey = `${email}-out-${todayKey}`;
+      const submitCountKey = `${email}-submitCount-${todayKey}`;
+      const inBtn = document.getElementById('inBtn');
+      const outBtn = document.getElementById('outBtn');
+      const inTimeEl = document.getElementById('inTime');
+      const outTimeEl = document.getElementById('outTime');
+      const submitBtn = document.getElementById('submitBtn');
+      const remarkEl = document.getElementById('remark');
+      const pdaCheckboxes = document.querySelectorAll('.pda-box input[type="checkbox"]');
+      const handoverEl = document.getElementById('handoverTime');
+      const msgEl = document.getElementById('submitMsg');
 
-      document.getElementById('inBtn').addEventListener('click', () => {
+      let timeInISO = localStorage.getItem(inKey) || '';
+      let timeOutISO = localStorage.getItem(outKey) || '';
+      let submitCount = parseInt(localStorage.getItem(submitCountKey) || "0");
+
+      if (timeInISO) {
+        inTimeEl.textContent = `🕒 Time In: ${formatDisplay(new Date(timeInISO))}`;
+        inBtn.disabled = true;
+      }
+
+      if (timeOutISO) {
+        outTimeEl.textContent = `🕔 Time Out: ${formatDisplay(new Date(timeOutISO))}`;
+        outBtn.disabled = true;
+      }
+
+      inBtn.addEventListener('click', () => {
+        if (timeInISO) return;
         const now = new Date();
         timeInISO = now.toISOString();
-        document.getElementById('inTime').textContent = `🕒 Time In: ${formatDisplay(now)}`;
+        localStorage.setItem(inKey, timeInISO);
+        inTimeEl.textContent = `🕒 Time In: ${formatDisplay(now)}`;
+        inBtn.disabled = true;
       });
 
-      document.getElementById('outBtn').addEventListener('click', () => {
+      outBtn.addEventListener('click', () => {
+        if (timeOutISO) return;
         const now = new Date();
         timeOutISO = now.toISOString();
-        document.getElementById('outTime').textContent = `🕔 Time Out: ${formatDisplay(now)}`;
+        localStorage.setItem(outKey, timeOutISO);
+        outTimeEl.textContent = `🕔 Time Out: ${formatDisplay(now)}`;
+        outBtn.disabled = true;
       });
 
-      document.getElementById('submitBtn').addEventListener('click', async () => {
-        const checkboxes = document.querySelectorAll('.pda-box input[type="checkbox"]:checked');
-        const regions = Array.from(checkboxes).map(cb => cb.value);
-        const remark = document.getElementById('remark').value.trim();
+      submitBtn.addEventListener('click', async () => {
+        const regions = Array.from(pdaCheckboxes).filter(cb => cb.checked).map(cb => cb.value);
+        const remark = remarkEl.value.trim();
+        const handover = handoverEl.value.trim();
 
-        if (regions.length === 0) {
-          alert('⚠️ Please select at least one PDA region.');
-          return;
+        if (!timeInISO) return alert("⚠️ Please click IN first.");
+        if (regions.length === 0) return alert("⚠️ Please select at least one PDA region.");
+
+        if (submitCount >= 1 && remark === "") {
+          return alert("⚠️ Remark is mandatory from 2nd submission onward.");
         }
 
-        const duration = (timeInISO && timeOutISO) ? calcDuration(timeInISO, timeOutISO) : '—';
+        const duration = (timeInISO && timeOutISO) ? calcDuration(timeInISO, timeOutISO) : "—";
 
         const data = {
           email,
-          pda: regions,
-          timeIn: timeInISO ? formatDisplay(new Date(timeInISO)) : '—',
-          timeOut: timeOutISO ? formatDisplay(new Date(timeOutISO)) : '—',
+          timeIn: timeInISO ? formatDisplay(new Date(timeInISO)) : "—",
+          timeOut: timeOutISO ? formatDisplay(new Date(timeOutISO)) : "—",
+          duration,
+          pda: regions.join(", "),
           remark,
-          duration
+          handoverTime: handover || "—",
+          submittedAt: formatDisplay(new Date())
         };
 
-        const scriptURL = "https://script.google.com/macros/s/AKfycbzk5y3knT2ON8GLK8bX4TBzPaFcuVTEj6gGfnlzONXu3KH9w8BiQB_kR62eA26_tCCNTw/exec";
-
-        const submitMsgEl = document.getElementById('submitMsg');
-        submitMsgEl.textContent = '⏳ Submitting...';
+        msgEl.textContent = "⏳ Submitting...";
 
         try {
           await fetch(scriptURL, {
-            method: 'POST',
-            mode: 'no-cors',
-            body: JSON.stringify(data),
-            headers: { 'Content-Type': 'application/json' }
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
           });
-          submitMsgEl.textContent = "✅ Attendance submitted successfully!";
-        } catch (error) {
-          submitMsgEl.textContent = "❌ Submission failed. Try again.";
+          msgEl.textContent = "✅ Submitted successfully!";
+          submitCount++;
+          localStorage.setItem(submitCountKey, submitCount);
+        } catch {
+          msgEl.textContent = "❌ Failed to submit. Try again.";
         }
       });
 
       function formatDisplay(date) {
         return date.toLocaleString('en-GB', {
-          day: '2-digit',
-          month: '2-digit',
-          year: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
+          day: '2-digit', month: '2-digit', year: 'numeric',
+          hour: '2-digit', minute: '2-digit', second: '2-digit',
           hour12: true
         });
       }
 
       function calcDuration(inISO, outISO) {
-        const start = new Date(inISO);
-        const end = new Date(outISO);
-        const diffMs = end - start;
-        if (diffMs < 0) return '—';
-        let seconds = Math.floor(diffMs / 1000);
-        const hrs = Math.floor(seconds / 3600);
-        seconds -= hrs * 3600;
-        const mins = Math.floor(seconds / 60);
-        seconds -= mins * 60;
-
-        const parts = [];
-        if (hrs > 0) parts.push(`${hrs} hour${hrs > 1 ? 's' : ''}`);
-        if (mins > 0) parts.push(`${mins} min${mins > 1 ? 's' : ''}`);
-        parts.push(`${seconds} sec${seconds > 1 ? 's' : ''}`);
-
-        return parts.join(' ');
+        const diff = new Date(outISO) - new Date(inISO);
+        if (diff < 0) return "—";
+        let s = Math.floor(diff / 1000);
+        const h = Math.floor(s / 3600);
+        s -= h * 3600;
+        const m = Math.floor(s / 60);
+        s -= m * 60;
+        return `${h}h ${m}m ${s}s`;
       }
     }
   </script>
+
 </body>
 </html>
